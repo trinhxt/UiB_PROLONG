@@ -1,6 +1,6 @@
 # UiB_PROLONG
 
-Analysis scripts for plasma proteomics, protein quantitative trait loci (pQTL) mapping, MAGMA pathway enrichment, Mendelian randomization, and Bayesian colocalization in the PROLONG type 1 diabetes (T1D) cohort (n = 160: 115 non-progressors with >30 years T1D duration without major vascular complications and 45 rapid progressors who developed complications within 25 years of onset).
+Analysis scripts for method section in manuscript: High throughput proteomics and genetic mapping unravel unified mechanism of protection from vascular complications in long-term type 1 diabetes. Analysis includes plasma proteomics, protein quantitative trait loci (pQTL) mapping, MAGMA pathway enrichment, Mendelian randomization, and Bayesian colocalization in the PROLONG type 1 diabetes (T1D) cohort (n = 160: 115 non-progressors with >30 years T1D duration without major vascular complications and 45 rapid progressors who developed complications within 25 years of onset).
 
 ## Scripts used in method sections
 
