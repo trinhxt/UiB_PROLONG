@@ -1,16 +1,5 @@
-# ==============================================================================
-# 03_pQTL/06_ld_clumping.R
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Identification of Independent pQTL Signals
-#
-# Purpose:
-#   Define statistically independent pQTL loci separately for each protein via
-#   greedy LD-based clumping in PLINK v1.9 against the 1000 Genomes Phase 3
-#   European (EUR) reference panel:
-#     - cis-pQTLs:   1000 kb window, r^2 < 0.1, P < 1e-5
-#     - trans-pQTLs:  250 kb window, r^2 < 0.1, P < 5e-8
-# ==============================================================================
+# Greedy LD clumping per protein in PLINK 1.9 against 1000G Phase 3 EUR:
+# cis-pQTLs (1000 kb, r2 < 0.1, P < 1e-5) and trans-pQTLs (250 kb, r2 < 0.1, P < 5e-8).
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -32,7 +21,6 @@ OUT_FILE <- file.path(PQTL_OUT_DIR, "PROLONG_independent_pQTLs.csv")
 
 if (!file.exists(IN_FILE)) stop("Annotated pQTL file not found: ", IN_FILE)
 
-# Manuscript clumping thresholds
 CIS_P1_THRESH   <- 1e-5
 CIS_WINDOW_KB   <- 1000L
 TRANS_P1_THRESH <- 5e-8

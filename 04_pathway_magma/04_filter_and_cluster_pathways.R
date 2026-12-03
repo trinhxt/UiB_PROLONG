@@ -1,26 +1,11 @@
-# ==============================================================================
-# 04_pathway_magma/04_filter_and_cluster_pathways.R
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Gene-set enrichment analysis of pQTLs
-#
-# Purpose:
-#   Post-process significant MAGMA GSA pathways (per-protein FDR < 0.05):
-#     1. Integrate lead pQTL association statistics from PLINK2 (lowest nominal
-#        P-value per protein) to infer regulation direction from the sign of beta.
-#     2. Exclude immunoglobulin genes (`^IG`) and restrict pathways to 5–500 genes.
-#     3. Apply a Jaccard word-overlap filter (> 0.5) on pathway names (excluding
-#        database prefixes and stop words) ranked by minimum P-value per database.
-#     4. Select the top 10 non-redundant pathways per database/sub-collection and
-#        assign them into the 14 biological functional groups (P1 to P14).
-# ==============================================================================
+# Filter MAGMA GSA pathways (per-protein FDR < 0.05): exclude ^IG genes, keep 5-500 gene
+# sets, prune redundant terms per database via Jaccard word overlap (> 0.5), retain top 10
+# per database, and assign P1-P14 functional groups.
 
 suppressPackageStartupMessages({
   library(data.table)
   library(dplyr)
   library(stringr)
-  library(ggplot2)
-  library(ggrepel)
 })
 
 config_candidates <- c("config/config.R", "../config/config.R")
@@ -34,9 +19,6 @@ FILE_GSA  <- file.path(MAGMA_OUT_DIR, "GSA_all_pQTLs_FDR.tsv")
 FILE_LOC  <- file.path(PQTL_OUT_DIR,  "protein_gene_locations.csv")
 FILE_PQTL <- file.path(PQTL_OUT_DIR,  "PROLONG_significant_pQTLs_GRCH37.csv")
 
-# ==============================================================================
-# 1. JACCARD WORD-OVERLAP REDUNDANCY FILTER (EXPORTED FOR UNIT / SMOKE TESTING)
-# ==============================================================================
 tokenize_pathway_words <- function(name) {
   name_clean <- gsub("^(BIOCARTA|GOBP|GOCC|GOMF|KEGG_MEDICUS_REFERENCE|KEGG_MEDICUS_VARIANT|KEGG_MEDICUS_PATHOGEN|KEGG_MEDICUS|KEGG|REACTOME|WP)_", "", name)
   name_clean <- gsub("^[A-Za-z0-9]+_", "", name_clean)
@@ -73,7 +55,7 @@ reduce_redundancy_jaccard <- function(pathways, p_values, threshold = 0.5) {
   accepted
 }
 
-# Curated functional group mapping (P1 to P14) defined in the manuscript
+# Functional group assignments (P1 to P14)
 PATHWAY_CLUSTER_MAP <- c(
   "BIOCARTA_CPSF_PATHWAY"                                                              = 1L,
   "GOBP_LNCRNA_TRANSCRIPTION"                                                          = 1L,
@@ -139,9 +121,6 @@ CLUSTER_DESCRIPTIONS <- c(
   "14" = "P14 - Ocular surface epithelium"
 )
 
-# ==============================================================================
-# 2. MAIN PIPELINE EXECUTION (GUARDED SO HELPERS CAN BE SOURCED BY TESTS)
-# ==============================================================================
 if (sys.nframe() == 0L) {
   if (!file.exists(FILE_GSA))  stop("Missing MAGMA FDR table: ", FILE_GSA)
   if (!file.exists(FILE_LOC))  stop("Missing protein-gene coordinate map: ", FILE_LOC)

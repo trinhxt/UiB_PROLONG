@@ -1,17 +1,6 @@
-# ==============================================================================
-# 06_colocalization/02_coloc_pQTL_eQTL.R
-#
-# Manuscript Section:
-#   Bayesian Colocalization
-#
-# Purpose:
-#   Single- and multi-signal Bayesian colocalization (`coloc.abf` + `runsusie` /
-#   `coloc.susie`, L = 10, up to 50,000 iterations) between PROLONG cis-pQTLs
-#   and tissue eQTL datasets (GTEx v8, Brotman 2025 Adipose, Broadaway 2024 Liver,
-#   and Susztak / Liu 2025 Kidney Glomeruli & Tubule) within +/- 100 kb of the
-#   lead instrument SNP, imputing missing eQTL allele frequencies from the
-#   1000 Genomes European (EUR) reference panel.
-# ==============================================================================
+# Single- and multi-signal Bayesian colocalization (coloc.abf + coloc.susie, L = 10)
+# between PROLONG cis-pQTLs and tissue eQTLs (GTEx v8, Brotman 2025, Broadaway 2024,
+# Susztak Kidney) within +/- 100 kb, imputing missing eQTL EAFs from 1000G EUR.
 
 suppressPackageStartupMessages({
   library(data.table)

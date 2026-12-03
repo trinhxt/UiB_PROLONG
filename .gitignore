@@ -1,8 +1,4 @@
-# ==============================================================================
-# STRICT DATA & CREDENTIAL PROTECTION (PROLONG Cohort / GDPR Compliance)
-# ==============================================================================
-
-# Clinical, proteomics, genotype & summary-statistics files (NEVER commit)
+# Data, summary statistics, and binary outputs
 *.csv
 *.tsv
 *.txt
@@ -46,12 +42,13 @@
 *.png
 *.svg
 
-# Local data, reference, and output directories
+# Local working directories and internal helper scripts
 data/
 output/
 ref/
+scripts/
 
-# Secrets, server manuals, SSH keys & local environment overrides
+# Credentials and local environment files
 .env
 *.env
 config/local.*
@@ -65,7 +62,7 @@ config/local.*
 *secret*
 *server_manual*
 
-# R / Python / IDE / OS artifacts
+# R, Python, and OS files
 .Rproj.user/
 *.Rproj
 .Rhistory
@@ -74,7 +71,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Explicit safe documentation exceptions
 !README.md
 !LICENSE
 !CITATION.cff

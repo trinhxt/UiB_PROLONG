@@ -1,19 +1,6 @@
-# ==============================================================================
-# 03_pQTL/04_map_protein_to_genes_GRCh37.R
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Protein-Gene Mapping and Genomic Annotation
-#
-# Purpose:
-#   Map UniProt protein identifiers to canonical Ensembl GRCh37 gene-body
-#   coordinates (transcription start to transcription end) using `biomaRt`:
-#     1. Hierarchical lookup prioritizing UniProt Swiss-Prot accessions,
-#        followed by TrEMBL accessions (with isoform suffix stripping), and
-#        HGNC symbol / external synonym rescue.
-#     2. Strict One-to-One Locus Rule: proteins mapping to multiple chromosomes
-#        or multiple Ensembl Gene IDs are excluded from cis classification and
-#        retained as `unmapped` to prevent paralog-driven cis artifacts.
-# ==============================================================================
+# Map UniProt protein IDs to Ensembl GRCh37 gene-body coordinates via biomaRt.
+# Lookup order: Swiss-Prot -> TrEMBL (isoform suffixes stripped) -> HGNC symbol -> synonym.
+# Proteins mapping to more than one chromosome or Ensembl gene ID are left as unmapped.
 
 suppressPackageStartupMessages({
   library(biomaRt)
@@ -93,13 +80,7 @@ enforce_one_locus <- function(df, key_col, source_label) {
     as.data.table()
 }
 
-# ==============================================================================
-# HIERARCHICAL MAPPING:
-#   Pass 1: UniProt Swiss-Prot accession (uniprotswissprot)
-#   Pass 2: UniProt TrEMBL accession     (uniprotsptrembl)
-#   Pass 3: Official HGNC symbol         (hgnc_symbol)
-#   Pass 4: Ensembl external synonym     (external_synonym)
-# ==============================================================================
+# Query Swiss-Prot first, then TrEMBL for remaining accessions
 all_accs <- unique(na.omit(protein_data$Canonical_Accession))
 all_accs <- all_accs[nzchar(all_accs)]
 

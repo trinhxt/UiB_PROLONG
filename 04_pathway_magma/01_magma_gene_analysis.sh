@@ -1,20 +1,10 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# 04_pathway_magma/01_magma_gene_analysis.sh
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Gene-set enrichment analysis of pQTLs
-#
-# Purpose:
-#   Annotate SNPs to NCBI37.3 gene boundaries (5 kb upstream, 1.5 kb downstream)
-#   and run MAGMA (v1.10) gene-level association analysis per protein using the
-#   1000 Genomes European reference panel.
-# ==============================================================================
+# Annotate SNPs to NCBI37.3 gene boundaries (5 kb upstream, 1.5 kb downstream)
+# and run MAGMA v1.10 gene-level analysis per protein against 1000G EUR.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../config/config.sh
 source "$SCRIPT_DIR/../config/config.sh"
 
 ASSOC_DIR="$PQTL_OUT_DIR/association"

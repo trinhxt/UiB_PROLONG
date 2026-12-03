@@ -1,19 +1,6 @@
-# ==============================================================================
-# 05_mendelian_randomization/02_select_and_clump_instruments.R
-#
-# Manuscript Section:
-#   Mendelian Randomization
-#
-# Purpose:
-#   Construct independent cis-pQTL genetic instruments for each protein:
-#     1. Retain cis-acting variants within +/- 1 Mb of the encoding gene body
-#        at genome-wide significance (P < 5e-8) with F-statistic = (beta/SE)^2 >= 10.
-#     2. Exclude immunoglobulin genes (`IGH|IGK|IGL`) and the HLA region
-#        (chr6: 28.4 - 33.4 Mb, plus `^HLA` genes).
-#     3. Perform LD clumping against the 1000 Genomes EUR reference panel via
-#        PLINK v1.9 and `ieugwasr::ld_clump_local` (r^2 < 0.001, 10 Mb window),
-#        with a physical distance pruning fallback (+/- 1 Mb).
-# ==============================================================================
+# Select cis-pQTL instruments per protein (within +/- 1 Mb of gene body, P < 5e-8, F >= 10),
+# excluding IGH/IGK/IGL and HLA (chr6: 28.4-33.4 Mb), then LD-clump in 1000G EUR
+# (r2 < 0.001, 10 Mb window; +/- 1 Mb distance fallback).
 
 suppressPackageStartupMessages({
   library(data.table)

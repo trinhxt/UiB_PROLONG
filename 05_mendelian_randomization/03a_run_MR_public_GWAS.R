@@ -1,26 +1,7 @@
-# ==============================================================================
-# 05_mendelian_randomization/03a_run_MR_public_GWAS.R
-#
-# Manuscript Section:
-#   Mendelian Randomization
-#
-# Purpose:
-#   Two-sample Mendelian Randomization evaluating causal effects of genetically
-#   predicted PROLONG plasma protein abundances on public European GWAS traits:
-#     - Build-specific coordinate merging (GRCh37 / GRCh38) & dynamic header mapping.
-#     - On-the-fly strand complement and allele-flip harmonization finalized via
-#       `TwoSampleMR::harmonise_data(..., action = 1)`.
-#     - Instrument-count adaptive estimators:
-#         1 SNP:   Wald ratio
-#         2 SNPs:  Fixed-effects IVW + Weighted median
-#         >=3 SNPs: IVW (switching from fixed-effects to multiplicative random-effects
-#                  when Cochran's Q P < 0.05), MR-Egger, Weighted median, Weighted mode.
-#     - Selective sensitivity suite for nominally significant pairs (primary P < 0.05):
-#       MR-Egger intercept, MR-PRESSO (v1.0; 1000 permutations for >= 4 SNPs),
-#       leave-one-out, and Steiger directionality test.
-#     - Three-tier multiple testing control: per-trait Bonferroni, category-wide
-#       Bonferroni, and category-wide Benjamini-Hochberg FDR.
-# ==============================================================================
+# Two-sample MR of PROLONG cis-pQTL instruments against public European GWAS outcomes
+# (TwoSampleMR + MR-PRESSO), with build-specific coordinate matching, strand/allele
+# alignment, adaptive estimators (1, 2, >=3 SNPs), sensitivity tests at P < 0.05,
+# and trait/category multiple-testing corrections.
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -141,9 +122,7 @@ extract_method_row <- function(mr_dt, key) {
   list(b = r$b, se = r$se, p = r$pval, n = r$nsnp)
 }
 
-# ==============================================================================
-# 1. CACHE CLUMPED EXPOSURE INSTRUMENTS
-# ==============================================================================
+# Load clumped exposure instruments
 if (!file.exists(METADATA_FILE)) stop("Missing GWAS metadata file: ", METADATA_FILE)
 metadata <- fread(METADATA_FILE)
 metadata <- metadata[!is.na(Filename) & Filename != "NA" & nzchar(Filename)]
@@ -170,9 +149,7 @@ for (i in seq_along(pruned_files)) {
   exposure_cache[[prot]] <- d
 }
 
-# ==============================================================================
-# 2. OUTER LOOP OVER PUBLIC GWAS OUTCOMES
-# ==============================================================================
+# Evaluate MR across public GWAS outcomes
 master <- list()
 
 for (i in seq_len(nrow(metadata))) {
@@ -403,9 +380,7 @@ for (i in seq_len(nrow(metadata))) {
   }
 }
 
-# ==============================================================================
-# 3. THREE-LEVEL MULTIPLE TESTING CORRECTIONS & EXPORT
-# ==============================================================================
+# Multiple-testing adjustments across traits and categories
 final <- rbindlist(master, fill = TRUE)
 if (nrow(final) == 0) stop("No MR pairs evaluated.")
 setorder(final, Trait_Category, Trait_ID, Primary_Pvalue)

@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""
-04_pathway_magma/03_compute_per_protein_fdr.py
-
-Manuscript Section:
-  Protein Quantitative Trait Loci analysis — Gene-set enrichment analysis of pQTLs
-
-Purpose:
-  Parse raw MAGMA competitive `.gsa.out` files across MSigDB collections
-  (GSA_c2.cp, GSA_c5.go, GSA_c8.all) and apply Benjamini-Hochberg False
-  Discovery Rate (FDR) correction separately for each protein across all
-  tested pathways within each database, retaining pathways with FDR < 0.05.
-"""
+"""Compute per-protein Benjamini-Hochberg FDR across MAGMA .gsa.out results (FDR < 0.05)."""
 
 import argparse
 import glob
@@ -22,8 +11,7 @@ import pandas as pd
 DATABASES = ["GSA_c2.cp", "GSA_c5.go", "GSA_c8.all"]
 
 
-def compute_bh_fdr(p_values: np.ndarray) -> np.ndarray:
-    """Monotonic Benjamini-Hochberg adjusted P-values for an ascending-sorted array."""
+def compute_bh_fdr(p_values):
     n_tests = len(p_values)
     ranks = np.arange(1, n_tests + 1, dtype=float)
     fdr = p_values * n_tests / ranks
@@ -31,7 +19,7 @@ def compute_bh_fdr(p_values: np.ndarray) -> np.ndarray:
     return np.clip(fdr, a_min=0.0, a_max=1.0)
 
 
-def parse_gsa_file(file_path: str, db_name: str) -> pd.DataFrame:
+def parse_gsa_file(file_path, db_name):
     protein_id = os.path.basename(file_path).replace(".gsa.out", "")
     rows = []
     with open(file_path, "r", encoding="utf-8") as handle:
@@ -65,7 +53,7 @@ def parse_gsa_file(file_path: str, db_name: str) -> pd.DataFrame:
     return df[df["FDR"] < 0.05]
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description="Per-protein BH FDR calculation for MAGMA GSA.")
     default_root = os.environ.get("MAGMA_OUT_DIR", os.path.join("output", "04_pathway_magma"))
     parser.add_argument("--gsa-dir", default=os.path.join(default_root, "GSA"))

@@ -1,24 +1,6 @@
-# ==============================================================================
-# 06_colocalization/01_coloc_pQTL_GWAS.R
-#
-# Manuscript Section:
-#   Bayesian Colocalization
-#
-# Purpose:
-#   Single-signal (`coloc.abf`, coloc v5.2.3) and multi-signal (`runsusie` +
-#   `coloc.susie`, susieR v0.14.2) Bayesian colocalization between PROLONG pQTLs
-#   and public GWAS outcomes:
-#     - +/- 100 kb window centered on the lead instrument SNP; MHC excluded
-#       (chr6: 25 - 34 Mb).
-#     - Coordinate liftOver (GRCh37 -> GRCh38) via `rtracklayer` when needed.
-#     - Default priors: p1 = 1e-4, p2 = 1e-4, p12 = 1e-5, with prior sensitivity
-#       sweep across p12 in [1e-6, 5e-4].
-#     - Exposure sdY = 1.0 (Z-score normalized pQTLs); case-control outcomes use
-#       s = cases / total; quantitative outcomes use `coloc:::sdY.est` (fallback 1.0).
-#     - 1000G EUR LD correlation matrix sign-aligned to effect allele orientation;
-#       SuSiE executed with L = 10 causal signals and up to 50,000 iterations.
-#     - Colocalization declared at PP.H4 > 0.80 under either standard or SuSiE coloc.
-# ==============================================================================
+# Single-signal (coloc.abf) and multi-signal (runsusie + coloc.susie, L = 10) Bayesian
+# colocalization between PROLONG pQTLs and public GWAS outcomes (+/- 100 kb window;
+# MHC chr6: 25-34 Mb excluded; PP.H4 > 0.80 threshold; p12 sensitivity in [1e-6, 5e-4]).
 
 suppressPackageStartupMessages({
   library(data.table)

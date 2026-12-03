@@ -1,20 +1,5 @@
-# ==============================================================================
-# 03_pQTL/01_prepare_pheno_covariates.R
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Genome-Wide Association Analysis
-#
-# Purpose:
-#   Prepare normalized proteomic phenotypes and clinical covariates for pQTL
-#   genome-wide association testing:
-#     - Proteomic features: zero-to-NA guard, log10 transformation, and Z-score
-#       normalization per protein across subjects.
-#     - Clinical covariates: sex, age at visit, source cohort site (numeric
-#       factor), and progression status (recoded as 1 = non-progressors,
-#       2 = rapid progressors).
-#     - Pre-flight complete-case sample size (N > 30) and QR matrix-rank
-#       multicollinearity checks to prevent degenerate regressions.
-# ==============================================================================
+# Prepare log10 + Z-score normalized protein phenotypes and clinical covariates
+# (sex, study source, age at visit, and progression status) for PLINK2 pQTL scans.
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -32,9 +17,6 @@ source(config_file)
 PHENO_OUT_DIR <- file.path(PQTL_OUT_DIR, "pheno")
 ensure_dir(PHENO_OUT_DIR)
 
-# ==============================================================================
-# 1. LOCATE INPUT FILES
-# ==============================================================================
 protein_files <- list.files(PROT_OUT_DIR, pattern = "^Intensity-protein-DIANN-.*\\.csv$", full.names = TRUE)
 if (length(protein_files) == 0) {
   protein_files <- list.files(DATA_DIR, pattern = "^Intensity-protein-DIANN-.*\\.csv$", full.names = TRUE)
@@ -48,14 +30,11 @@ if (!file.exists(cc_file)) stop("Missing clinical covariate file: ", cc_file)
 protein_intensity_wide <- fread(protein_file)
 case_control_raw       <- fread(cc_file)
 
-# Harmonize primary protein ID column name across pipeline stages
 if ("UniProtID" %in% names(protein_intensity_wide) && !("Protein.Group" %in% names(protein_intensity_wide))) {
   setnames(protein_intensity_wide, "UniProtID", "Protein.Group")
 }
 
-# ==============================================================================
-# 2. FORMAT CLINICAL COVARIATES (SEX, SOURCE, AGE AT VISIT, PROGRESSION STATUS)
-# ==============================================================================
+# Format covariates (ProgType: 1 = non-progressors, 2 = rapid progressors)
 covariates_plink <- case_control_raw %>%
   select(PROLONGID, SEX, SOURCE, AGEatVisit, ProgType) %>%
   mutate(across(everything(), ~ replace(., is.na(.) | . == "-", NA))) %>%
@@ -86,9 +65,7 @@ fwrite(as.data.table(select(covariates_plink, -ProgType)),
 fwrite(as.data.table(select(covariates_plink, IID, ProgType)),
        file = file.path(PHENO_OUT_DIR, "pheno_cc.txt"), sep = "\t", quote = FALSE, na = "NA")
 
-# ==============================================================================
-# 3. LOG-TRANSFORM & Z-SCORE NORMALIZE PROTEOMIC PHENOTYPES
-# ==============================================================================
+# Log10 transform and Z-score normalize protein abundances
 protein_subject_level <- protein_intensity_wide %>%
   select(-any_of(c("Genes", "First.Protein.Description", "Protein_name", "N.Proteotypic.Sequences"))) %>%
   pivot_longer(cols = -Protein.Group, names_to = "Sample ID", values_to = "Intensity") %>%
@@ -102,9 +79,7 @@ protein_pheno_plink_linear <- protein_subject_level %>%
   mutate(IID = paste0(`Sample ID`, "_", `Sample ID`)) %>%
   select(IID, everything(), -`Sample ID`)
 
-# ==============================================================================
-# 4. COMPLETE-CASE & FULL-RANK MULTICOLLINEARITY VERIFICATION
-# ==============================================================================
+# Retain proteins with sufficient complete cases and full-rank covariate matrices
 initial_proteins     <- setdiff(names(protein_pheno_plink_linear), "IID")
 covar_cols_all       <- setdiff(names(covariates_plink), "IID")
 min_required_samples <- max(30L, length(covar_cols_all) + 2L)
@@ -122,7 +97,6 @@ for (prot in initial_proteins) {
     protein_pheno_plink_linear$IID %in% sub_complete$IID
   ]
   if (length(unique(prot_complete_vals)) <= 1) next
-
   if (any(sapply(sub_complete[, covar_cols_all, drop = FALSE], function(z) length(unique(z)) <= 1))) next
 
   dm <- tryCatch(model.matrix(~ ., data = sub_complete[, covar_cols_all, drop = FALSE]), error = function(e) NULL)
@@ -135,5 +109,4 @@ pheno <- protein_pheno_plink_linear %>% select(IID, any_of(safe_proteins))
 fwrite(as.data.table(pheno),
        file = file.path(PHENO_OUT_DIR, "pheno.txt"), sep = "\t", quote = FALSE, na = "NA")
 
-message(sprintf("Exported %d normalized protein phenotypes and covariates to %s",
-                length(safe_proteins), PHENO_OUT_DIR))
+message(sprintf("Exported %d normalized protein phenotypes to %s", length(safe_proteins), PHENO_OUT_DIR))

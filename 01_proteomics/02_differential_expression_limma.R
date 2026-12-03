@@ -1,24 +1,5 @@
-# ==============================================================================
-# 01_proteomics/02_differential_expression_limma.R
-#
-# Manuscript Section:
-#   Proteomics data analysis — Differential expression analysis
-#
-# Purpose:
-#   Global differential protein abundance analysis comparing non-progressors
-#   (NP, n = 115) vs rapid progressors (RP, n = 45):
-#     1. Filter out proteins with 100% missing values across samples.
-#     2. Apply Variance Stabilizing Normalization (VSN) via Bioconductor `vsn`
-#        without missing-value imputation, and verify homoscedasticity via
-#        `meanSdPlot` regression slope (~ 0).
-#     3. Fit linear models in `limma`:
-#          y_ij = beta_{i,Condition(j)} + gamma_{i,Site(j)} + delta_{i,Sex(j)} + theta_i * Age_j + eps_ij
-#        where positive log2FC = higher abundance in non-progressors (NP - RP).
-#     4. Apply empirical Bayes variance moderation with intensity-dependent
-#        trend fitting and outlier-robust estimation (`trend = TRUE, robust = TRUE`).
-#     5. Control global FDR via Benjamini-Hochberg (FDR < 0.05) and compute
-#        pairwise Student's t-tests as a naive reference.
-# ==============================================================================
+# Differential protein abundance analysis (non-progressors vs rapid progressors)
+# using VSN normalization and limma linear models adjusted for study site, sex, and age.
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -40,7 +21,7 @@ DATE_STR      <- format(RUN_TIMESTAMP, "%Y-%m-%d")
 
 protein_files <- list.files(PROT_OUT_DIR, pattern = "^Intensity-protein-DIANN-.*\\.csv$", full.names = TRUE)
 if (length(protein_files) == 0) {
-  stop("No Intensity-protein-DIANN-*.csv matrix found in ", PROT_OUT_DIR, ". Run 01_load_diann.R first.")
+  stop("No Intensity-protein-DIANN-*.csv file found in ", PROT_OUT_DIR)
 }
 PROTEIN_FILE      <- sort(protein_files, decreasing = TRUE)[1]
 MAPPING_FILE      <- file.path(REF_DIR, "UniProt_idmapping_BLAST.tsv")
@@ -48,9 +29,6 @@ METADATA_FILE     <- file.path(DATA_DIR, "Metadata-seer.csv")
 CASE_CONTROL_FILE <- file.path(DATA_DIR, "PROLONG_case_controlData.txt")
 ANTIBODY_FILE     <- file.path(REF_DIR, "candidate_antibodies_verified.txt")
 
-# ==============================================================================
-# 1. LOAD INPUT MATRICES & ALIGN METADATA
-# ==============================================================================
 protein_dt      <- fread(PROTEIN_FILE)
 metadata        <- fread(METADATA_FILE)
 case_control_dt <- fread(CASE_CONTROL_FILE)
@@ -94,9 +72,7 @@ metadata[, `:=`(
   )
 )]
 
-# ==============================================================================
-# 2. VARIANCE STABILIZING NORMALIZATION (VSN) & HOMOSCEDASTICITY CHECK
-# ==============================================================================
+# VSN normalization and mean-SD slope check
 all_samples      <- metadata$`Sample ID`
 intensity_global <- as.matrix(protein_dt[, ..all_samples])
 rownames(intensity_global) <- protein_dt$UniProtID
@@ -110,12 +86,10 @@ intensity_norm <- predict(vsn_fit, intensity_global)
 msd_plot        <- suppressWarnings(meanSdPlot(intensity_norm, plot = FALSE))
 msd_data        <- data.table(px = msd_plot$rank, py = msd_plot$sd)
 global_sd_slope <- unname(lm(py ~ px, data = msd_data)$coefficients["px"])
-message(sprintf("VSN completed (%d proteins x %d samples). meanSdPlot slope = %.3e",
+message(sprintf("VSN normalized %d proteins across %d samples (meanSdPlot slope = %.3e).",
                 nrow(intensity_norm), ncol(intensity_norm), global_sd_slope))
 
-# ==============================================================================
-# 3. LIMMA LINEAR MODELING & EMPIRICAL BAYES MODERATION
-# ==============================================================================
+# Fit limma linear model: positive logFC corresponds to higher abundance in non-progressors
 prog_samples     <- metadata[Condition_clean == "progressors",     `Sample ID`]
 non_prog_samples <- metadata[Condition_clean == "non_progressors", `Sample ID`]
 
@@ -138,26 +112,24 @@ fit2 <- eBayes(contrasts.fit(fit, cmat), trend = TRUE, robust = TRUE)
 limma_res <- as.data.table(topTable(fit2, number = Inf, adjust.method = "BH"), keep.rownames = "UniProtID")
 setnames(limma_res, old = c("logFC", "P.Value", "adj.P.Val"), new = c("LIMMA_logFC", "LIMMA_P.Value", "LIMMA_FDR"))
 
-# Match row order when computing moderated standard error
 se_vec <- fit2$stdev.unscaled[, "NonProg_vs_Prog"] * sqrt(fit2$s2.post)
 se_dt  <- data.table(UniProtID = names(se_vec), Std_Error = as.numeric(se_vec))
 limma_res <- merge(limma_res, se_dt, by = "UniProtID", all.x = TRUE)
 
-# Naive pairwise Student's t-test reference
+# Pairwise Student's t-test reference
 t_test_pvals <- apply(intensity_norm, 1, function(x) {
   tryCatch(t.test(x[non_prog_samples], x[prog_samples])$p.value, error = function(e) NA_real_)
 })
 t_test_dt <- data.table(UniProtID = names(t_test_pvals), T_Test_P.Value = t_test_pvals)
 limma_res <- merge(limma_res, t_test_dt, by = "UniProtID", all.x = TRUE)
 
-# Group summary statistics (aggregate only; no subject-level output)
 summary_stats <- data.table(
-  UniProtID  = rownames(intensity_norm),
-  N_NP       = rowSums(!is.na(intensity_norm[, non_prog_samples, drop = FALSE])),
-  N_RP       = rowSums(!is.na(intensity_norm[, prog_samples,     drop = FALSE])),
-  Mean_NP    = round(rowMeans(intensity_norm[, non_prog_samples, drop = FALSE], na.rm = TRUE), 3),
-  Mean_RP    = round(rowMeans(intensity_norm[, prog_samples,     drop = FALSE], na.rm = TRUE), 3),
-  N_all      = rowSums(!is.na(intensity_norm))
+  UniProtID = rownames(intensity_norm),
+  N_NP      = rowSums(!is.na(intensity_norm[, non_prog_samples, drop = FALSE])),
+  N_RP      = rowSums(!is.na(intensity_norm[, prog_samples,     drop = FALSE])),
+  Mean_NP   = round(rowMeans(intensity_norm[, non_prog_samples, drop = FALSE], na.rm = TRUE), 3),
+  Mean_RP   = round(rowMeans(intensity_norm[, prog_samples,     drop = FALSE], na.rm = TRUE), 3),
+  N_all     = rowSums(!is.na(intensity_norm))
 )
 summary_stats[, DetRate_NP := round(N_NP / length(non_prog_samples), 3)]
 summary_stats[, DetRate_RP := round(N_RP / length(prog_samples),     3)]
@@ -169,9 +141,6 @@ global_final <- merge(
 global_final <- merge(global_final, summary_stats, by = "UniProtID")
 setorder(global_final, LIMMA_FDR, na.last = TRUE)
 
-# ==============================================================================
-# 4. EXPORT SUMMARY WORKBOOK (BASENAMES ONLY IN METADATA SHEET)
-# ==============================================================================
 output_path <- file.path(PROT_OUT_DIR, paste0("DEPs_GLOBAL_", DATE_STR, ".xlsx"))
 
 analysis_info <- data.table(
@@ -209,4 +178,4 @@ writeData(wb, "Model_and_Cohort_Info", cohort_summary, startRow = nrow(analysis_
 setColWidths(wb, "Model_and_Cohort_Info", cols = 1:8, widths = "auto")
 
 saveWorkbook(wb, output_path, overwrite = TRUE)
-message("Saved differential expression results to: ", basename(output_path))
+message("Saved differential expression results: ", basename(output_path))

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this analysis pipeline, please cite the accompanying manuscript and software repository."
-title: "UiB_PROLONG: Multi-Omics Analysis Pipeline for Long-Term Type 1 Diabetes Complication Protection Mapping"
+message: "If you use these scripts, please cite the accompanying manuscript."
+title: "PROLONG T1D Proteomics and pQTL Analysis Pipeline"
 type: software
 authors:
   - family-names: "Trinh"
@@ -10,13 +10,3 @@ repository-code: "https://github.com/trinhxt/UiB_PROLONG"
 license: MIT
 version: "1.0.0"
 date-released: "2026-12-03"
-keywords:
-  - type-1-diabetes
-  - diabetic-complications
-  - plasma-proteomics
-  - DIA-NN
-  - pQTL
-  - MAGMA
-  - Mendelian-randomization
-  - Bayesian-colocalization
-  - SuSiE

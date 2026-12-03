@@ -1,16 +1,5 @@
-# ==============================================================================
-# 03_pQTL/05_classify_cis_trans.R
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Protein-Gene Mapping and Genomic Annotation
-#
-# Purpose:
-#   Classify candidate pQTL associations (P < 1e-5) relative to Ensembl GRCh37
-#   gene-body coordinates (transcription start to transcription end):
-#     - cis-pQTL:   same chromosome and within +/- 1 Mb of [Gene_Start, Gene_End]
-#     - trans-pQTL: different chromosome or > 1 Mb from gene body
-#     - unmapped:   protein lacks unique one-to-one genomic coordinates
-# ==============================================================================
+# Classify pQTLs (P < 1e-5) against Ensembl GRCh37 gene-body coordinates:
+# Cis (same chromosome, within +/- 1 Mb of [Gene_Start, Gene_End]), Trans, or Unmapped.
 
 suppressPackageStartupMessages({
   library(data.table)

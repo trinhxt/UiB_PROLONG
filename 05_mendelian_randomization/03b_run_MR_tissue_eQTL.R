@@ -1,18 +1,5 @@
-# ==============================================================================
-# 05_mendelian_randomization/03b_run_MR_tissue_eQTL.R
-#
-# Manuscript Section:
-#   Mendelian Randomization
-#
-# Purpose:
-#   Two-sample Mendelian Randomization merging PROLONG cis-pQTL exposure
-#   instruments with tissue-specific eQTL summary statistics based on outcome
-#   genome build:
-#     - GTEx v8 tissues (GRCh38, Tabix-indexed)
-#     - Brotman et al., 2025 Adipose meta-analysis (GRCh37)
-#     - Broadaway et al., 2024 Liver meta-analysis (GRCh37)
-#     - Susztak / Liu et al., 2025 Kidney Glomeruli (N = 522) & Tubule (N = 613) (GRCh37)
-# ==============================================================================
+# Two-sample MR of PROLONG cis-pQTL instruments against tissue eQTL summary statistics:
+# GTEx v8 (GRCh38), Brotman 2025 Adipose, Broadaway 2024 Liver, and Susztak Kidney (GRCh37).
 
 suppressPackageStartupMessages({
   library(data.table)

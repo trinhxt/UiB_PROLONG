@@ -1,21 +1,10 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# 03_pQTL/03_merge_and_qc_gwas.sh
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Genome-Wide Association Analysis
-#
-# Purpose:
-#   1. Compute per-protein genomic inflation factors (lambda_GC) across all
-#      additive autosomal test statistics for GWAS quality control.
-#   2. Merge chromosome-level summary statistics retaining common additive SNPs
-#      (0.05 < A1_FREQ < 0.95) passing P < 1e-5 for downstream cis/trans mapping.
-# ==============================================================================
+# Compute per-protein genomic inflation factors (lambda_GC) across autosomal additive tests,
+# then merge common additive SNPs (0.05 < A1_FREQ < 0.95) with P < 1e-5 across chromosomes.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../config/config.sh
 source "$SCRIPT_DIR/../config/config.sh"
 
 OUT_ASSOC="$PQTL_OUT_DIR/association"
@@ -33,9 +22,7 @@ if [[ ${#assoc_files[@]} -eq 0 ]]; then
   exit 1
 fi
 
-# ==============================================================================
-# 1. PER-PROTEIN GENOMIC INFLATION (LAMBDA_GC) QC
-# ==============================================================================
+# Per-protein genomic inflation (lambda_GC)
 find "$OUT_ASSOC" -maxdepth 1 -name "PROLONG_Abundance_chr*.glm.linear" \
   | awk -F'/' '{print $NF}' \
   | sed -E 's/\.glm\.linear$//; s/^PROLONG_Abundance_chr[0-9]+\.//' \
@@ -84,9 +71,7 @@ while IFS= read -r prot; do
 done < "$QC_DIR/protein_list.tmp"
 rm -f "$QC_DIR/protein_list.tmp"
 
-# ==============================================================================
-# 2. MERGE & FILTER ADDITIVE SUMMARY STATISTICS (P < 1e-5, MAF > 0.05)
-# ==============================================================================
+# Merge and filter additive summary statistics (P < 1e-5, MAF > 0.05)
 rm -f "$OUT_MERGED" "${OUT_MERGED}.gz"
 head -n 1 "${assoc_files[0]}" | awk '{for(i=1;i<=15;i++) printf("%s\t",$i); print "PROTEIN_ID"}' > "$OUT_MERGED"
 

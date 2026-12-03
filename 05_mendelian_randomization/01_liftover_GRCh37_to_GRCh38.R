@@ -1,15 +1,5 @@
-# ==============================================================================
-# 05_mendelian_randomization/01_liftover_GRCh37_to_GRCh38.R
-#
-# Manuscript Section:
-#   Mendelian Randomization
-#
-# Purpose:
-#   Map PROLONG pQTL genomic coordinates from GRCh37 (hg19) to GRCh38 (hg38)
-#   using `rtracklayer::liftOver`, preserve an immutable `Original_GRCh37`
-#   identifier (`CHR:BP:A1:OMITTED`) for 1000G EUR GRCh37 LD clumping, and
-#   update Ensembl GRCh38 gene-body coordinates under the strict one-locus rule.
-# ==============================================================================
+# Lift PROLONG pQTL coordinates from GRCh37 to GRCh38 via rtracklayer::liftOver,
+# retain Original_GRCh37 IDs for 1000G EUR LD clumping, and refresh Ensembl GRCh38 gene bounds.
 
 suppressPackageStartupMessages({
   library(data.table)

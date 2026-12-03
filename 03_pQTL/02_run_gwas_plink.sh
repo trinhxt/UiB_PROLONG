@@ -1,24 +1,9 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# 03_pQTL/02_run_gwas_plink.sh
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Genome-Wide Association Analysis
-#
-# Purpose:
-#   Run genome-wide linear regression across autosomes 1–22 on imputed dosages
-#   (HRC r1.1 2016 EUR reference panel, INFO > 0.4) enforcing standard GWAS QC:
-#     - Minor allele frequency (MAF) > 0.05
-#     - Individual missingness (--mind) < 0.05
-#     - Genotype missingness (--geno) < 0.01
-#     - Hardy-Weinberg equilibrium P > 1e-6
-#     - Covariates: sex, age at visit, study site (source), complication status
-# ==============================================================================
+# Autosomal dosage pQTL scans in PLINK 2.0 (chr1-22) with MAF, missingness, and HWE filters.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../config/config.sh
 source "$SCRIPT_DIR/../config/config.sh"
 
 PHENO_DIR="$PQTL_OUT_DIR/pheno"
@@ -67,22 +52,22 @@ run_gwas_chr() {
   local vcf_file="$GENO_QC_VCF_DIR/chr${chr}.dose.vcf.gz"
 
   if [[ ! -f "$vcf_file" ]]; then
-    echo "Warning: Imputed VCF missing for chr${chr} ($vcf_file). Skipping." >&2
+    echo "Warning: VCF not found for chr${chr} ($vcf_file). Skipping." >&2
     return
   fi
   if [[ ! -f "$PHENO_FILE" || ! -f "$COVAR_FILE" ]]; then
-    echo "ERROR: Missing phenotype ($PHENO_FILE) or covariate ($COVAR_FILE) file." >&2
+    echo "ERROR: Missing phenotype or covariate file." >&2
     exit 1
   fi
 
   local pheno_to_run
   pheno_to_run="$(create_remaining_pheno "$PHENO_FILE" "Abundance" "$chr")"
   if [[ "$pheno_to_run" == "SKIP" ]]; then
-    echo "Chr ${chr}: all protein GWAS outputs present. Skipping."
+    echo "Chr ${chr}: already completed."
     return
   fi
 
-  echo "Running pQTL GWAS on chromosome ${chr}..."
+  echo "Running PLINK2 GLM for chr${chr}..."
   "$PLINK2_BIN" \
     --vcf "$vcf_file" dosage=DS \
     "${GENO_FILTERS[@]}" \
@@ -103,4 +88,3 @@ for chr in {1..22}; do
 done
 
 rm -rf "$LOCAL_TEMP"
-echo "Completed genome-wide pQTL association scans in: $OUT_ASSOC"

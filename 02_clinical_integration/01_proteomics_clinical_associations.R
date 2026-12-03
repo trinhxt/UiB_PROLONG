@@ -1,21 +1,6 @@
-# ==============================================================================
-# 02_clinical_integration/01_proteomics_clinical_associations.R
-#
-# Manuscript Section:
-#   Proteomics data analysis — Integration of Clinical and Metabolic Phenotypes
-#
-# Purpose:
-#   Evaluate associations between VSN-normalized circulating protein abundances
-#   (independent variable X_i) and clinical/metabolic phenotypes (dependent
-#   variable Y_i: metabolomics, blood lipids, liver enzymes, cytokines,
-#   chemokines, and metabolic indices eGDR, HSI, FLI, TG/HDL):
-#     - Continuous biomarkers: Y_i = beta_0 + beta_1 * X_i + eps_i (two-tailed t-test)
-#     - Binary biomarkers (sex, GADA status, hypertension, smoking):
-#         ln(p_i / (1 - p_i)) = beta_0 + beta_1 * X_i (Wald z-test)
-#     - Minimum >= 5 paired observations per protein-biomarker pair (pairwise deletion).
-#     - Multiple testing correction via Benjamini-Hochberg both globally (across
-#       all tested pairs) and biomarker-specifically (within each marker).
-# ==============================================================================
+# Unadjusted per-protein, per-biomarker regression models between VSN-normalized
+# protein abundances and clinical/metabolic phenotypes (linear for continuous traits,
+# logistic for sex, GADA status, hypertension, and smoking; minimum N >= 5 pairs).
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -42,11 +27,8 @@ CHAR_FILE    <- file.path(DATA_DIR, "PROLONG_characteristics.xlsx")
 CL_FILE      <- file.path(DATA_DIR, "Column-labels.xlsx")
 
 if (!file.exists(CHAR_FILE)) stop("Missing clinical characteristics file: ", CHAR_FILE)
-if (!file.exists(CL_FILE))   stop("Missing column classification file: ", CL_FILE)
+if (!file.exists(CL_FILE))   stop("Missing column labels file: ", CL_FILE)
 
-# ==============================================================================
-# 1. LOAD & ALIGN PROTEOMICS AND CLINICAL MATRICES
-# ==============================================================================
 protein_dt <- fread(PROTEIN_FILE)
 char_df    <- read.xlsx(CHAR_FILE, sheet = 1)
 cl_df      <- read.xlsx(CL_FILE, sheet = 1)
@@ -63,9 +45,7 @@ if (!identical(char_dt$Sample.ID, sample_ids)) {
   stop("Sample alignment mismatch between proteomics matrix and clinical phenotypes.")
 }
 
-# ==============================================================================
-# 2. CLEAN CLINICAL & METABOLIC VARIABLES
-# ==============================================================================
+# Clean phenotype variables and retain markers with >= 5 observations
 cleaned_biomarkers <- list()
 biomarker_types    <- list()
 
@@ -168,9 +148,7 @@ get_biomarker_details <- function(col_name) {
 
 biomarker_details_dt <- rbindlist(lapply(names(cleaned_biomarkers), get_biomarker_details))
 
-# ==============================================================================
-# 3. VSN NORMALIZATION OF RAW DIA-NN PROTEIN INTENSITIES
-# ==============================================================================
+# VSN normalization of raw intensities
 intensity_raw <- as.matrix(protein_dt[, ..sample_ids])
 rownames(intensity_raw) <- protein_dt$UniProtID
 intensity_raw <- intensity_raw[rowSums(!is.na(intensity_raw)) > 0, , drop = FALSE]
@@ -178,9 +156,7 @@ intensity_raw <- intensity_raw[rowSums(!is.na(intensity_raw)) > 0, , drop = FALS
 vsn_fit        <- vsnMatrix(intensity_raw)
 intensity_norm <- predict(vsn_fit, intensity_raw)
 
-# ==============================================================================
-# 4. PER-PROTEIN, PER-BIOMARKER REGRESSION MODELS (PAIRWISE N >= 5)
-# ==============================================================================
+# Simple linear regression for continuous biomarkers (pairwise complete observations, N >= 5)
 results_lm_list <- list()
 for (bm in continuous_cols) {
   y_val     <- cleaned_biomarkers[[bm]]
@@ -188,11 +164,9 @@ for (bm in continuous_cols) {
   y_sub     <- y_val[valid_idx]
   X_sub     <- intensity_norm[, valid_idx, drop = FALSE]
 
-  # Pairwise-deletion sample-specific means and SDs for exact simple linear regression
   r   <- as.vector(suppressWarnings(cor(t(X_sub), y_sub, use = "pairwise.complete.obs")))
   N   <- rowSums(!is.na(X_sub))
   sdx <- apply(X_sub, 1, sd, na.rm = TRUE)
-  # Biomarker SD computed on the exact non-missing paired observations for each protein
   sdy <- apply(!is.na(X_sub), 1, function(mask) if (sum(mask) >= 2) sd(y_sub[mask]) else NA_real_)
 
   b1    <- r * sdy / sdx
@@ -219,6 +193,7 @@ for (bm in continuous_cols) {
 }
 results_lm <- rbindlist(results_lm_list)
 
+# Logistic regression for binary biomarkers (Wald z-test)
 results_glm_list <- list()
 for (bm in binary_cols) {
   y_val     <- cleaned_biomarkers[[bm]]
@@ -254,27 +229,24 @@ for (bm in binary_cols) {
   results_glm_list[[bm]] <- data.table(
     UniProtID  = rownames(X_sub),
     Biomarker  = bm,
-    Estimate   = b1,
-    Std_Error  = se,
-    Statistic  = z_val,
-    P_Value    = p_val,
-    N_Samples  = N_samples,
-    Model_Type = "Logistic Regression"
+    Estimate      = b1,
+    Std_Error     = se,
+    Statistic     = z_val,
+    P_Value       = p_val,
+    N_Samples     = N_samples,
+    Model_Type    = "Logistic Regression"
   )
 }
 results_glm <- rbindlist(results_glm_list)
 
 results <- rbind(results_lm, results_glm, fill = TRUE)
 
-# ==============================================================================
-# 5. GLOBAL & PER-BIOMARKER BENJAMINI-HOCHBERG FDR CORRECTION
-# ==============================================================================
+# Global and per-biomarker BH FDR adjustments
 biomarker_map <- data.table(
   Biomarker       = names(cleaned_biomarkers),
   Biomarker_Group = unlist(biomarker_types)
 )
 results <- merge(results, biomarker_map, by = "Biomarker", all.x = TRUE)
-
 results[, FDR_global       := p.adjust(P_Value, method = "BH")]
 results[, FDR_by_biomarker := p.adjust(P_Value, method = "BH"), by = Biomarker]
 
@@ -302,9 +274,6 @@ output_results <- significant_results[, .(
   Model_Type
 )]
 
-# ==============================================================================
-# 6. EXPORT ASSOCIATION WORKBOOK
-# ==============================================================================
 output_path <- file.path(CLIN_OUT_DIR, paste0("Association_Proteomics_Clinical_", DATE_STR, ".xlsx"))
 
 analysis_info <- data.table(
@@ -342,4 +311,4 @@ writeData(wb, "Model_and_Cohort_Info", biomarker_summary, startRow = nrow(analys
 setColWidths(wb, "Model_and_Cohort_Info", cols = 1:7, widths = "auto")
 
 saveWorkbook(wb, output_path, overwrite = TRUE)
-message("Saved clinical-proteomics association report to: ", basename(output_path))
+message("Saved clinical association results: ", basename(output_path))

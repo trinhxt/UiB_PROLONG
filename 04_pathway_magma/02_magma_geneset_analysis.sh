@@ -1,20 +1,10 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# 04_pathway_magma/02_magma_geneset_analysis.sh
-#
-# Manuscript Section:
-#   Protein Quantitative Trait Loci analysis — Gene-set enrichment analysis of pQTLs
-#
-# Purpose:
-#   Run competitive MAGMA (v1.10) gene-set enrichment analysis for each protein
-#   against MSigDB (v2026.1) canonical pathways (C2.CP), Gene Ontology (C5.GO),
-#   and cell-type signature (C8) collections.
-# ==============================================================================
+# Competitive MAGMA v1.10 gene-set enrichment per protein against MSigDB v2026.1
+# collections (C2.CP, C5.GO, C8), followed by per-protein BH FDR calculation.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../config/config.sh
 source "$SCRIPT_DIR/../config/config.sh"
 
 GENE_OUT_DIR="$MAGMA_OUT_DIR/gene_level"
