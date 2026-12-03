@@ -108,4 +108,4 @@ Rscript 06_colocalization/02_coloc_pQTL_eQTL.R
 
 ## Data availability
 
-The PROLONG study was approved by the Regional Ethics Review Board, Department 1, Lund, Sweden (Dnr 777/2009) and the Capital Region Ethics Committee, Hillerod, Denmark (Dnr H-2-2013-073). Under Swedish and Danish regulatory requirements and GDPR, individual-level clinical, proteomic, and genotype data cannot be deposited in a public repository. Expected file formats and column definitions for cohort inputs are documented in [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md).
+The PROLONG study was approved by the Regional Ethics Review Board, Department 1, Lund, Sweden (Dnr 777/2009) and the Capital Region Ethics Committee, Hillerod, Denmark (Dnr H-2-2013-073). Under Swedish and Danish regulatory requirements and General Data Protection Regulation, individual-level clinical, proteomic, and genotype data cannot be deposited in a public repository. Expected file formats and column definitions for cohort inputs are documented in [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md).
