@@ -1,0 +1,81 @@
+# ==============================================================================
+# STRICT DATA & CREDENTIAL PROTECTION (PROLONG Cohort / GDPR Compliance)
+# ==============================================================================
+
+# Clinical, proteomics, genotype & summary-statistics files (NEVER commit)
+*.csv
+*.tsv
+*.txt
+*.xlsx
+*.xls
+*.rds
+*.RData
+*.rda
+*.parquet
+*.feather
+*.vcf
+*.vcf.gz
+*.tbi
+*.csi
+*.bed
+*.bim
+*.fam
+*.bgen
+*.pgen
+*.pvar
+*.psam
+*.glm.*
+*.assoc.*
+*.clumped
+*.genes.out
+*.genes.raw
+*.genes.annot
+*.gsa.out
+*.chain
+*.chain.gz
+*.fasta
+*.fa
+*.gmt
+*.ld
+*.frq
+*.snplist
+*.nosex
+*.log
+*.tmp
+*.pdf
+*.png
+*.svg
+
+# Local data, reference, and output directories
+data/
+output/
+ref/
+
+# Secrets, server manuals, SSH keys & local environment overrides
+.env
+*.env
+config/local.*
+*.pem
+*.key
+*.ppk
+*.pub
+*password*
+*passwd*
+*credential*
+*secret*
+*server_manual*
+
+# R / Python / IDE / OS artifacts
+.Rproj.user/
+*.Rproj
+.Rhistory
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Explicit safe documentation exceptions
+!README.md
+!LICENSE
+!CITATION.cff
+!docs/*.md
