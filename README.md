@@ -1,6 +1,6 @@
 # UiB_PROLONG
 
-Analysis scripts for method section in manuscript: High throughput proteomics and genetic mapping unravel unified mechanism of protection from vascular complications in long-term type 1 diabetes. Analysis includes plasma proteomics, protein quantitative trait loci (pQTL) mapping, MAGMA pathway enrichment, Mendelian randomization, and Bayesian colocalization in the PROLONG type 1 diabetes (T1D) cohort (n = 160: 115 non-progressors with >30 years T1D duration without major vascular complications and 45 rapid progressors who developed complications within 25 years of onset).
+Analysis scripts for method section in manuscript: High throughput proteomics and genetic mapping unravel unified mechanism of protection from vascular complications in long-term type 1 diabetes. Analysis includes plasma proteomics, protein quantitative trait loci (pQTL) mapping, MAGMA pathway enrichment, Mendelian randomization, Bayesian colocalization, and tissue cis-eQTL enrichment in the PROLONG type 1 diabetes (T1D) cohort (n = 160: 115 non-progressors with >30 years T1D duration without major vascular complications and 45 rapid progressors who developed complications within 25 years of onset).
 
 ## Scripts used in method sections
 
@@ -14,6 +14,7 @@ Analysis scripts for method section in manuscript: High throughput proteomics an
 | Gene-set enrichment analysis of pQTLs | <sub><code>04_pathway_magma/</code></sub><br/><sub>├─&nbsp;<code>01_magma_gene_analysis.sh</code></sub><br/><sub>├─&nbsp;<code>02_magma_geneset_analysis.sh</code></sub><br/><sub>├─&nbsp;<code>03_compute_per_protein_fdr.py</code></sub><br/><sub>└─&nbsp;<code>04_filter_and_cluster_pathways.R</code></sub> | Competitive gene-set regression in MAGMA (v1.10) on MSigDB v2026.1 (`C2.CP`, `C5.GO`, `C8`), per-protein BH FDR < 0.05 within each database, lead-SNP beta sign annotation from PLINK2, immunoglobulin exclusion, 5-500 gene-set size restriction, Jaccard word-overlap filtering (>0.5), and grouping of top 10 non-redundant pathways per database into 14 functional clusters (P1-P14). |
 | Mendelian randomization | <sub><code>05_mendelian_randomization/</code></sub><br/><sub>├─&nbsp;<code>01_liftover_GRCh37_to_GRCh38.R</code></sub><br/><sub>├─&nbsp;<code>02_select_and_clump_instruments.R</code></sub><br/><sub>├─&nbsp;<code>03a_run_MR_public_GWAS.R</code></sub><br/><sub>└─&nbsp;<code>03b_run_MR_tissue_eQTL.R</code></sub> | Cis-pQTL instrument selection ($P < 5 \times 10^{-8}$, $F = (\beta/\text{SE})^2 \ge 10$, excluding immunoglobulins and HLA `chr6:28.4-33.4 Mb`), 1000G EUR clumping (`ieugwasr`, $r^2 < 0.001$, 10 Mb window; +/-1 Mb physical fallback), `rtracklayer` liftOver, allele/strand alignment with `TwoSampleMR` (v0.7.6, `action = 1`), Wald / FE-IVW / RE-IVW (when Cochran's Q $P < 0.05$) / MR-Egger / weighted median / weighted mode estimators, selective `MR-PRESSO` (1000 permutations), leave-one-out, and Steiger tests across public GWAS and tissue eQTLs. |
 | Bayesian colocalization | <sub><code>06_colocalization/</code></sub><br/><sub>├─&nbsp;<code>01_coloc_pQTL_GWAS.R</code></sub><br/><sub>└─&nbsp;<code>02_coloc_pQTL_eQTL.R</code></sub> | Colocalization within +/-100 kb of lead variants (excluding MHC `chr6:25-34 Mb`) using `coloc` (v5.2.3; $p_1 = 10^{-4}, p_2 = 10^{-4}, p_{12} = 10^{-5}$, exposure `sdY = 1.0`, $p_{12}$ sensitivity sweep $10^{-6}$ to $5 \times 10^{-4}$, 1000G EUR EAF imputation for eQTLs) and multi-signal `susieR` (v0.14.2; `runsusie` with $L = 10$, up to 50,000 iterations, and `coloc.susie` on sign-aligned 1000G EUR LD matrices; $\text{PP.H4} > 0.80$). |
+| Tissue cis-eQTL enrichment | <sub><code>07_eQTL_enrichment/</code></sub><br/><sub>├─&nbsp;<code>01_gtex_eqtl_enrichment.py</code></sub><br/><sub>├─&nbsp;<code>02_combined_eqtl_enrichment.py</code></sub><br/><sub>├─&nbsp;<code>03_powermatched_enrichment.py</code></sub><br/><sub>└─&nbsp;<code>04_mhc_hla_enrichment.py</code></sub> | One-sided upper-tail hypergeometric enrichment of PROLONG GRCh38 cis-pQTL variants (`15,916` unique autosomal variants) across 17 human tissue cis-eQTL datasets (13 GTEx v8 tissues plus Broadaway 2024 liver, Brotman 2025 adipose, and Liu 2025 kidney tubule and glomeruli ASE maps; orientation-agnostic GRCh38 SNV matching with UCSC `hg19ToHg38` liftover; `P < 5e-8` default or optional two-pass BH `FDR < 0.01` for marginal studies), top-K size-matched enrichment ($K = 76,365$, matching GTEx kidney cortex) under a shared background universe (`3,600,911` variants; Bonferroni $P < 0.05/17$), strongest GTEx tissue per variant, and extended MHC/HLA (`chr6:28.5-33.5 Mb`) background versus MR-causal eGene summaries. |
 
 ## Directory layout
 
@@ -48,6 +49,11 @@ UiB_PROLONG/
 ├── 06_colocalization/
 │   ├── 01_coloc_pQTL_GWAS.R
 │   └── 02_coloc_pQTL_eQTL.R
+├── 07_eQTL_enrichment/
+│   ├── 01_gtex_eqtl_enrichment.py
+│   ├── 02_combined_eqtl_enrichment.py
+│   ├── 03_powermatched_enrichment.py
+│   └── 04_mhc_hla_enrichment.py
 ├── docs/
 │   └── DATA_DICTIONARY.md
 ├── CITATION.cff
@@ -56,7 +62,7 @@ UiB_PROLONG/
 
 ## Software and reference datasets
 
-Raw DIA files were quantified in DIA-NN (v2.3.2 Academia). Downstream statistical analyses use R (v4.5.3) and Python (>=3.9 with `numpy` and `pandas`), alongside `bcftools`, PLINK v2.0 (dosage linear models), PLINK v1.90b6.10 (LD clumping and correlation matrices), and MAGMA v1.10.
+Raw DIA files were quantified in DIA-NN (v2.3.2 Academia). Downstream statistical analyses use R (v4.5.3) and Python (>=3.9 with `numpy`, `pandas`, `scipy`, `openpyxl`, and `pyliftover`), alongside `bcftools`, PLINK v2.0 (dosage linear models), PLINK v1.90b6.10 (LD clumping and correlation matrices), and MAGMA v1.10.
 
 Required R packages: `data.table`, `dplyr`, `tidyr`, `stringr`, `glue`, `openxlsx`, `writexl`, `limma` (v3.66.0), `vsn` (v3.78.1), `biomaRt`, `GenomicRanges`, `rtracklayer`, `Rsamtools`, `ieugwasr`, `TwoSampleMR` (v0.7.6), `MRPRESSO` (v1.0), `coloc` (v5.2.3), and `susieR` (v0.14.2).
 
@@ -104,6 +110,12 @@ Rscript 05_mendelian_randomization/03b_run_MR_tissue_eQTL.R
 # 6. Bayesian colocalization
 Rscript 06_colocalization/01_coloc_pQTL_GWAS.R
 Rscript 06_colocalization/02_coloc_pQTL_eQTL.R
+
+# 7. Tissue cis-eQTL enrichment and MHC/HLA summaries
+python3 07_eQTL_enrichment/01_gtex_eqtl_enrichment.py
+python3 07_eQTL_enrichment/02_combined_eqtl_enrichment.py
+python3 07_eQTL_enrichment/03_powermatched_enrichment.py
+python3 07_eQTL_enrichment/04_mhc_hla_enrichment.py
 ```
 
 ## Data availability
