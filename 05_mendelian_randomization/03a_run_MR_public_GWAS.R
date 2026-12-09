@@ -26,8 +26,6 @@ ensure_dir(GWAS_MR_OUT)
 PVAL_THRESHOLD <- 5e-8
 F_STAT_MIN     <- 10
 
-complement <- function(alleles) chartr("ACGT", "TGCA", alleles)
-
 standardize_outcome_columns <- function(d) {
   cols       <- names(d)
   cols_lower <- tolower(cols)
@@ -43,7 +41,9 @@ standardize_outcome_columns <- function(d) {
   p_idx    <- which(cols_lower %in% c("p_value", "pval", "pvalue", "p", "p-value", "p.value", "p_bolt_lmm", "p_value_eur"))
   if (length(p_idx) == 0) p_idx <- which(grepl("^p", cols_lower) & !grepl("pos|plat", cols_lower))
   neglog10_idx <- which(cols_lower %in% c("neglog10_pval_eur", "pvalue_neg_log10", "neglog10_p", "log10p"))
-  af_idx       <- which(cols_lower %in% c("effect_allele_frequency", "af_alt", "af_eur", "af_controls_eur", "pooled_alt_af", "freq1", "eaf", "maf", "a1freq"))
+  af_cands     <- c("effect_allele_frequency", "af_alt", "freq_alt", "af_eur", "af_controls_eur", "pooled_alt_af", "freq1", "eaf", "a1freq", "maf")
+  af_idx       <- match(af_cands, cols_lower)
+  af_idx       <- af_idx[!is.na(af_idx)]
 
   if ("markername" %in% cols_lower && length(chrom_idx) == 0 && length(pos_idx) == 0) {
     m_name <- cols[which(cols_lower == "markername")[1]]
@@ -84,21 +84,24 @@ build_mr_input <- function(d, prot, trait, outcome_n) {
   exp_df <- data.frame(
     SNP = d$Original_GRCh37_rsid, beta.exposure = d$BETA, se.exposure = d$SE,
     effect_allele.exposure = d$A1, other_allele.exposure = d$OMITTED,
-    eaf.exposure = d$MAF, pval.exposure = d$P,
+    eaf.exposure = d$A1_FREQ, pval.exposure = d$P,
     exposure = prot, id.exposure = prot, mr_keep.exposure = TRUE,
     samplesize.exposure = if ("Proteomics_N" %in% names(d)) as.numeric(d$Proteomics_N) else 160,
     stringsAsFactors = FALSE
   )
   out_df <- data.frame(
-    SNP = d$Original_GRCh37_rsid, beta.outcome = d$beta_outcome, se.outcome = d$se_outcome,
-    effect_allele.outcome = d$alt_aligned, other_allele.outcome = d$ref_aligned,
-    eaf.outcome = d$af_outcome, pval.outcome = d$pval_outcome,
+    SNP = d$Original_GRCh37_rsid, beta.outcome = d$beta, se.outcome = d$se,
+    effect_allele.outcome = d$alt, other_allele.outcome = d$ref,
+    eaf.outcome = d$af, pval.outcome = d$pval,
     outcome = trait, id.outcome = trait, mr_keep.outcome = TRUE,
     samplesize.outcome = as.numeric(outcome_n),
     stringsAsFactors = FALSE
   )
-  dat <- tryCatch(harmonise_data(exp_df, out_df, action = 1), error = function(e) NULL)
-  if (!is.null(dat)) dat <- dat[dat$mr_keep == TRUE, ]
+  dat <- tryCatch(suppressMessages(harmonise_data(exp_df, out_df, action = 1)), error = function(e) NULL)
+  if (!is.null(dat)) {
+    dat <- dat[dat$mr_keep == TRUE, ]
+    dat <- dat[!duplicated(dat$SNP), ]
+  }
   dat
 }
 
@@ -193,34 +196,16 @@ for (i in seq_len(nrow(metadata))) {
       }
       if (nrow(merged) == 0) next
 
-      # Pre-align outcome alleles & signs to exposure effect allele (A1) before action = 1
-      idx_match      <- merged$A1 == merged$alt & merged$OMITTED == merged$ref
-      idx_flip       <- merged$A1 == merged$ref & merged$OMITTED == merged$alt & !idx_match
-      idx_comp_match <- merged$A1 == complement(merged$alt) & merged$OMITTED == complement(merged$ref) & !idx_match & !idx_flip
-      idx_comp_flip  <- merged$A1 == complement(merged$ref) & merged$OMITTED == complement(merged$alt) & !idx_match & !idx_flip & !idx_comp_match
-
-      merged[, `:=`(
-        beta_outcome = beta,
-        se_outcome   = se,
-        af_outcome   = af,
-        pval_outcome = pval,
-        alt_aligned  = A1,
-        ref_aligned  = OMITTED
-      )]
-      merged[idx_flip | idx_comp_flip, `:=`(
-        beta_outcome = -beta_outcome,
-        af_outcome   = 1 - af_outcome
-      )]
-
-      keep_mask    <- idx_match | idx_flip | idx_comp_match | idx_comp_flip
-      merged_clean <- merged[keep_mask & !is.na(BETA) & !is.na(SE) & SE > 0 &
-                             !is.na(beta_outcome) & !is.na(se_outcome) & se_outcome > 0 &
+      # Filter valid statistics and delegate single-pass strand/allele harmonization to TwoSampleMR
+      merged_clean <- merged[!is.na(BETA) & !is.na(SE) & SE > 0 &
+                             !is.na(beta) & !is.na(se) & se > 0 &
                              !is.na(Original_GRCh37_rsid)]
       if (nrow(merged_clean) == 0) next
 
       dat <- build_mr_input(merged_clean, prot, current_trait_id, n_total_gwas)
       if (is.null(dat) || nrow(dat) == 0) next
-      n_kept <- nrow(dat)
+      kept_clean <- unique(merged_clean[Original_GRCh37_rsid %in% dat$SNP], by = "Original_GRCh37_rsid")
+      n_kept     <- nrow(dat)
 
       meta <- list(
         Trait_Category    = trait_cat,
@@ -228,15 +213,15 @@ for (i in seq_len(nrow(metadata))) {
         Trait_Name        = current_trait_name,
         Filename          = filename,
         PROTEIN_ID        = prot,
-        Protein_Name_Full = merged_clean$Protein_Name_Full[1],
-        Gene              = merged_clean$Gene[1],
-        CHR               = merged_clean$CHR_GRCh37[1],
-        Lead_BP_GRCh37    = merged_clean$BP_GRCh37[which.min(merged_clean$P)],
-        Lead_BP_GRCh38    = merged_clean$BP_GRCh38[which.min(merged_clean$P)],
+        Protein_Name_Full = kept_clean$Protein_Name_Full[1],
+        Gene              = kept_clean$Gene[1],
+        CHR               = kept_clean$CHR_GRCh37[1],
+        Lead_BP_GRCh37    = kept_clean$BP_GRCh37[which.min(kept_clean$P)],
+        Lead_BP_GRCh38    = kept_clean$BP_GRCh38[which.min(kept_clean$P)],
         N_Instruments     = n_kept,
-        F_Stat_Mean       = round(mean(merged_clean$F_Stat, na.rm = TRUE), 2),
-        F_Stat_Min        = round(min(merged_clean$F_Stat, na.rm = TRUE), 2),
-        Instrument_SNPs   = paste(merged_clean$Original_GRCh37_rsid, collapse = ";")
+        F_Stat_Mean       = round(mean(kept_clean$F_Stat, na.rm = TRUE), 2),
+        F_Stat_Min        = round(min(kept_clean$F_Stat, na.rm = TRUE), 2),
+        Instrument_SNPs   = paste(kept_clean$Original_GRCh37_rsid, collapse = ";")
       )
 
       steiger_correct_dir <- NA

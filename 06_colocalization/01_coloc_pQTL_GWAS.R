@@ -59,7 +59,9 @@ standardize_outcome_columns <- function(d) {
   p_idx    <- which(cols_lower %in% c("p_value", "pval", "pvalue", "p", "p-value", "p.value", "p_bolt_lmm", "p_value_eur"))
   if (length(p_idx) == 0) p_idx <- which(grepl("^p", cols_lower) & !grepl("pos|plat", cols_lower))
   neglog10_idx <- which(cols_lower %in% c("neglog10_pval_eur", "pvalue_neg_log10", "neglog10_p", "log10p"))
-  af_idx       <- which(cols_lower %in% c("effect_allele_frequency", "af_alt", "af_eur", "af_controls_eur", "pooled_alt_af", "freq1", "eaf", "maf", "a1freq"))
+  af_cands     <- c("effect_allele_frequency", "af_alt", "freq_alt", "af_eur", "af_controls_eur", "pooled_alt_af", "freq1", "eaf", "a1freq", "maf")
+  af_idx       <- match(af_cands, cols_lower)
+  af_idx       <- af_idx[!is.na(af_idx)]
   n_idx        <- which(cols_lower %in% c("sample_size", "n_total", "n", "n_total_eur", "n_eur"))
 
   if ("markername" %in% cols_lower && length(chrom_idx) == 0 && length(pos_idx) == 0) {
